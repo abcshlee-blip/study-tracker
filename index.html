@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="description" content="아침·오전·점심·오후·저녁으로 나눠 하루 공부 시간을 기록하는 앱">
+<title>공부 시간 관리 · by 이성현</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="공부시간">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>
+:root{
+  --indigo:#4f46e5; --indigo-soft:#eef2ff; --indigo-softer:#e0e7ff;
+  --slate-900:#0f172a; --slate-700:#334155; --slate-600:#475569; --slate-500:#64748b;
+  --slate-400:#94a3b8; --slate-300:#cbd5e1; --slate-200:#e2e8f0; --slate-100:#f1f5f9; --slate-50:#f8fafc;
+  --bg:#f1f5f9; --card:#ffffff; --border:var(--slate-200);
+  --text:var(--slate-900); --text2:var(--slate-600); --muted:var(--slate-500);
+  --shadow:0 4px 16px rgba(15,23,42,.07);
+  --danger:#dc2626; --blue:#2563eb; --green:#059669; --amber:#d97706;
+  --goal-line:#f59e0b;
+}
+html[data-theme="dark"]{
+  --bg:#0b1120; --card:#151d2e; --border:#2a3550;
+  --text:#e2e8f0; --text2:#b6c2d6; --muted:#8493ab;
+  --indigo-soft:#1d2547; --indigo-softer:#273364;
+  --shadow:0 4px 18px rgba(0,0,0,.45);
+  --blue:#60a5fa; --green:#34d399; --danger:#f87171; --amber:#fbbf24;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;
+  font-size:15px; line-height:1.45;
+}
+button{font-family:inherit;}
+.app{max-width:1100px; margin:0 auto; padding:16px 14px 60px;}
+
+/* ===== Header ===== */
+header.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:14px 16px; background:var(--card); border:1px solid var(--border);
+  border-radius:16px; box-shadow:var(--shadow); margin-bottom:14px;
+}
+.brand{display:flex; align-items:center; gap:10px; min-width:0;}
+.brand .emoji{font-size:1.7rem;}
+.brand h1{font-size:1.25rem; margin:0; font-weight:800; letter-spacing:-.02em; white-space:nowrap;}
+.byline{
+  display:inline-block; margin-left:2px; padding:2px 9px; border-radius:999px;
+  background:var(--indigo-soft); color:var(--indigo); font-size:.72rem; font-weight:700; white-space:nowrap;
+}
+html[data-theme="dark"] .byline{color:#a5b4fc;}
+.top-actions{display:flex; align-items:center; gap:8px;}
+.theme-toggle{
+  width:42px; height:42px; border-radius:12px; border:1px solid var(--border);
+  background:var(--slate-50); font-size:1.2rem; cursor:pointer; transition:transform .15s;
+  display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+}
+html[data-theme="dark"] .theme-toggle{background:#1e2842;}
+.theme-toggle:active{transform:scale(.92);}
+
+/* ===== Dashboard ===== */
+.dash{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;}
+.stat-card{
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:12px 14px; box-shadow:var(--shadow); min-width:0;
+}
+.stat-card .label{font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+.stat-card .value{font-size:1.35rem; font-weight:800; letter-spacing:-.02em; margin-top:2px;}
+.stat-card .sub{font-size:.72rem; color:var(--muted); margin-top:1px;}
+.stat-card.accent{background:linear-gradient(135deg,#4f46e5,#6366f1); border-color:transparent; color:#fff;}
+.stat-card.accent .label,.stat-card.accent .sub{color:#c7d2fe;}
+.stat-card.accent .value{color:#fff;}
+.goalbar{height:7px; background:rgba(255,255,255,.25); border-radius:99px; margin-top:7px; overflow:hidden;}
+html[data-theme="dark"] .goalbar{background:#2a3550;}
+.goalbar>span{display:block; height:100%; background:#fbbf24; border-radius:99px; transition:width .4s;}
+.stat-card:not(.accent) .goalbar{background:var(--indigo-softer);}
+.stat-card:not(.accent) .goalbar>span{background:var(--indigo);}
+
+/* ===== Chart ===== */
+.chart-card{
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:14px 16px 10px; box-shadow:var(--shadow); margin-bottom:14px;
+}
+.chart-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+.chart-head h2{font-size:.95rem; margin:0; font-weight:800;}
+.chart-tabs{display:flex; gap:4px;}
+.chart-tabs button{
+  border:1px solid var(--border); background:transparent; color:var(--text2);
+  border-radius:99px; padding:4px 12px; font-size:.78rem; font-weight:700; cursor:pointer;
+}
+.chart-tabs button.on{background:var(--indigo-soft); color:var(--indigo); border-color:var(--indigo);}
+html[data-theme="dark"] .chart-tabs button.on{color:#a5b4fc;}
+.chart-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+#chartWrap{min-width:560px; width:100%;}
+.chart-legend{display:flex; gap:14px; font-size:.72rem; color:var(--muted); padding:4px 2px 6px; flex-wrap:wrap;}
+.chart-legend span{display:inline-flex; align-items:center; gap:5px;}
+.dot{width:9px; height:9px; border-radius:3px; display:inline-block;}
+
+/* ===== Toolbar ===== */
+.toolbar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:10px 12px; box-shadow:var(--shadow); margin-bottom:14px;
+}
+.toolbar .spacer{flex:1;}
+.btn{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1px solid var(--border); background:var(--card); color:var(--text2);
+  border-radius:10px; padding:9px 14px; font-size:.85rem; font-weight:700; cursor:pointer;
+  transition:background .15s, border-color .15s; white-space:nowrap;
+}
+.btn:hover{background:var(--slate-50); border-color:var(--slate-300);}
+html[data-theme="dark"] .btn:hover{background:#1e2842;}
+.btn.primary{background:var(--indigo); border-color:var(--indigo); color:#fff;}
+.btn.primary:hover{background:#4338ca;}
+.btn.sm{padding:6px 10px; font-size:.78rem;}
+select.month-select{
+  border:1px solid var(--border); background:var(--card); color:var(--text2);
+  border-radius:10px; padding:9px 10px; font-size:.85rem; font-weight:600; cursor:pointer; max-width:46vw;
+}
+
+/* ===== Timer ===== */
+.timer-card{
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:14px 16px; box-shadow:var(--shadow); margin-top:14px; margin-bottom:14px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.timer-display{
+  font-variant-numeric:tabular-nums; font-size:2rem; font-weight:800; letter-spacing:.02em;
+  min-width:150px; color:var(--text);
+}
+.timer-display.running{color:var(--indigo);}
+.timer-group{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+.seg{display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden;}
+.seg button{
+  border:none; background:transparent; color:var(--text2); padding:9px 12px;
+  font-size:.85rem; font-weight:700; cursor:pointer; border-left:1px solid var(--border);
+}
+.seg button:first-child{border-left:none;}
+.seg button.on{background:var(--indigo); color:#fff;}
+
+/* ===== Table (PC) ===== */
+.card{background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:var(--shadow);}
+.table-wrap{overflow-x:auto;}
+table{width:100%; border-collapse:collapse; text-align:center;}
+th,td{padding:9px 6px; border-bottom:1px solid var(--border); font-size:.9rem;}
+th{background:var(--slate-50); color:var(--text2); font-weight:700; white-space:nowrap; position:sticky; top:0;}
+html[data-theme="dark"] th{background:#1a2338;}
+td input[type="number"], td input[type="text"], td input[type="date"]{
+  width:100%; min-width:0; padding:7px 4px; border:1px solid var(--slate-300); border-radius:8px;
+  text-align:center; font-size:.9rem; outline:none; background:var(--card); color:var(--text);
+  transition:border-color .15s, box-shadow .15s;
+}
+html[data-theme="dark"] td input{border-color:#3a4a6e;}
+td input:focus{border-color:var(--indigo); box-shadow:0 0 0 3px rgba(79,70,229,.15); background:var(--slate-50);}
+html[data-theme="dark"] td input:focus{background:#1e2842;}
+td input[type="number"]{font-variant-numeric:tabular-nums;}
+.day-cell{font-weight:800;}
+.sat{color:var(--blue)!important;}
+.sun{color:var(--danger)!important;}
+.total-cell{
+  font-weight:800; color:var(--danger); background:rgba(220,38,38,.07);
+  border-radius:8px; padding:7px 4px; font-variant-numeric:tabular-nums;
+}
+.badge{
+  display:inline-block; padding:4px 10px; border-radius:999px; font-size:.78rem; font-weight:800; white-space:nowrap;
+}
+.badge.low{background:rgba(217,119,6,.13); color:var(--amber);}
+.badge.mid{background:rgba(37,99,235,.12); color:var(--blue);}
+.badge.high{background:rgba(5,150,105,.13); color:var(--green);}
+html[data-theme="dark"] .badge.low{color:#fbbf24;}
+html[data-theme="dark"] .badge.mid{color:#93c5fd;}
+html[data-theme="dark"] .badge.high{color:#6ee7b7;}
+.memo-cell{min-width:150px; text-align:left;}
+.memo-cell input{text-align:left!important;}
+.btn-del{
+  background:none; border:none; color:var(--slate-400); cursor:pointer; font-size:1.05rem;
+  padding:6px 8px; border-radius:8px; transition:color .15s, background .15s;
+}
+.btn-del:hover{color:var(--danger); background:rgba(220,38,38,.08);}
+
+/* ===== Mobile cards ===== */
+.cards{display:none;}
+
+@media (max-width:760px){
+  .dash{grid-template-columns:repeat(2,1fr);}
+  .stat-card .value{font-size:1.15rem;}
+  .table-view{display:none;}
+  .cards{display:block;}
+  .app{padding:12px 10px 70px;}
+  .brand h1{font-size:1.05rem;}
+  .byline{padding:1px 7px; font-size:.65rem;}
+  header.topbar{padding:11px 12px;}
+}
+@media (max-width:400px){
+  .dash{grid-template-columns:repeat(2,1fr); gap:8px;}
+}
+.day-card{
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  box-shadow:var(--shadow); padding:14px; margin-bottom:12px;
+}
+.dc-head{display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;}
+.dc-date{display:flex; align-items:baseline; gap:6px; min-width:0;}
+.dc-date input[type="date"]{
+  border:1px solid transparent; border-radius:8px; background:transparent; color:var(--text);
+  font-weight:800; font-size:1rem; padding:2px 4px; max-width:150px;
+}
+.dc-date input[type="date"]:focus{border-color:var(--indigo); background:var(--slate-50);}
+.dc-dow{font-weight:800; font-size:.95rem;}
+.dc-total{margin-left:auto; text-align:right;}
+.dc-total .num{font-weight:800; color:var(--danger); font-size:1.1rem; font-variant-numeric:tabular-nums;}
+.dc-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+.dc-slot label{display:block; font-size:.7rem; font-weight:700; color:var(--muted); margin-bottom:3px;}
+.dc-slot input{
+  width:100%; padding:11px 4px; border:1px solid var(--slate-300); border-radius:10px;
+  text-align:center; font-size:1.05rem; font-weight:700; outline:none; background:var(--card); color:var(--text);
+  font-variant-numeric:tabular-nums; transition:border-color .15s, box-shadow .15s;
+}
+html[data-theme="dark"] .dc-slot input{border-color:#3a4a6e;}
+.dc-slot input:focus{border-color:var(--indigo); box-shadow:0 0 0 3px rgba(79,70,229,.15); background:var(--slate-50);}
+html[data-theme="dark"] .dc-slot input:focus{background:#1e2842;}
+.dc-foot{display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.dc-foot .badge{margin-left:auto;}
+.dc-memo{
+  flex:1; min-width:120px; padding:8px 10px; border:1px solid var(--slate-300); border-radius:10px;
+  font-size:.85rem; outline:none; background:var(--card); color:var(--text);
+}
+html[data-theme="dark"] .dc-memo{border-color:#3a4a6e;}
+.dc-memo:focus{border-color:var(--indigo);}
+
+/* quick chips popup */
+.chips-pop{
+  position:fixed; z-index:90; display:none; gap:6px; flex-wrap:wrap;
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:8px; box-shadow:0 10px 30px rgba(15,23,42,.25); max-width:300px;
+}
+.chips-pop.open{display:flex;}
+.chips-pop button{
+  border:1px solid var(--border); background:var(--slate-50); color:var(--text2);
+  border-radius:8px; padding:7px 11px; font-size:.82rem; font-weight:800; cursor:pointer;
+}
+html[data-theme="dark"] .chips-pop button{background:#1e2842;}
+.chips-pop button:hover{border-color:var(--indigo); color:var(--indigo);}
+.chips-pop .done{background:var(--indigo); color:#fff; border-color:var(--indigo);}
+
+/* ===== Modal / toast ===== */
+.overlay{
+  position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:100;
+  display:none; align-items:center; justify-content:center; padding:20px;
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--card); border-radius:16px; padding:20px; max-width:360px; width:100%;
+  box-shadow:0 20px 50px rgba(0,0,0,.3);
+}
+.modal h3{margin:0 0 8px; font-size:1.05rem;}
+.modal p{margin:0 0 16px; color:var(--text2); font-size:.9rem;}
+.modal .row{display:flex; gap:8px; justify-content:flex-end;}
+#toast{
+  position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+  background:var(--slate-900); color:#fff; padding:11px 18px; border-radius:12px;
+  font-size:.85rem; font-weight:700; opacity:0; pointer-events:none;
+  transition:opacity .25s, transform .25s; z-index:120; box-shadow:0 8px 24px rgba(0,0,0,.3);
+  max-width:88vw; text-align:center;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto;}
+#toast .undo{
+  color:#fbbf24; background:none; border:none; font-weight:800; cursor:pointer;
+  font-size:.85rem; margin-left:8px; text-decoration:underline; font-family:inherit;
+}
+.hidden-file{display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="emoji">📖</span>
+      <h1>공부 시간 관리 <span class="byline">by 이성현</span></h1>
+    </div>
+    <div class="top-actions">
+      <button class="theme-toggle" id="themeToggle" title="다크모드 전환" aria-label="다크모드 전환">🌙</button>
+    </div>
+  </header>
+
+  <section class="dash">
+    <div class="stat-card accent">
+      <div class="label">총 누적 공부시간</div>
+      <div class="value"><span id="stTotal">0.00</span>시간</div>
+      <div class="sub"><span id="stDays">0</span>일 기록 · 일평균 <span id="stAvg">0.00</span>시간</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">이번 주</div>
+      <div class="value"><span id="stWeek">0.00</span>시간</div>
+      <div class="sub" id="stWeekSub">월~일 기준</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">오늘</div>
+      <div class="value"><span id="stToday">0.00</span>시간</div>
+      <div class="sub">목표 <span id="stGoalTxt">6.0</span>시간</div>
+      <div class="goalbar"><span id="todayBar" style="width:0%"></span></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">이번 주 목표</div>
+      <div class="value"><span id="stGoalNow">6.0</span>시간</div>
+      <div class="sub"><input type="number" id="goalInput" step="0.5" min="0" style="width:70px;padding:4px 6px;border:1px solid var(--slate-300);border-radius:8px;text-align:center;background:var(--card);color:var(--text)" inputmode="decimal"> 시간/일</div>
+      <div class="goalbar"><span id="weekBar" style="width:0%"></span></div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <button class="btn primary" id="btnAddToday">＋ 오늘 추가</button>
+    <button class="btn" id="btnAddDate">📅 날짜 추가</button>
+    <select class="month-select" id="monthFilter" aria-label="월별 필터"></select>
+    <span class="spacer"></span>
+    <button class="btn sm" id="btnExportJson">⬇ JSON 백업</button>
+    <button class="btn sm" id="btnImportJson">⬆ JSON 가져오기</button>
+    <button class="btn sm" id="btnExportCsv">📊 CSV 내보내기</button>
+    <input type="file" id="importFile" accept=".json,application/json" class="hidden-file">
+  </section>
+
+  <!-- ===== PC: table view ===== -->
+  <section class="card table-view">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:132px">일자</th>
+            <th style="width:52px">요일</th>
+            <th>아침</th><th>오전</th><th>점심</th><th>오후</th><th>저녁</th>
+            <th style="width:84px;color:var(--danger)">합계</th>
+            <th style="width:96px">상태</th>
+            <th style="min-width:160px">비고(메모)</th>
+            <th style="width:44px"></th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Mobile: card view ===== -->
+  <section class="cards" id="cardsView"></section>
+
+  <section class="timer-card">
+    <div class="timer-display" id="timerDisplay">00:00:00</div>
+    <div class="timer-group">
+      <div class="seg" id="timerSlotSeg">
+        <button data-slot="morning" class="on">아침</button>
+        <button data-slot="am">오전</button>
+        <button data-slot="lunch">점심</button>
+        <button data-slot="pm">오후</button>
+        <button data-slot="evening">저녁</button>
+      </div>
+    </div>
+    <div class="timer-group" style="margin-left:auto;">
+      <button class="btn primary" id="timerStart">▶ 시작</button>
+      <button class="btn" id="timerStop" disabled>⏸ 일시정지</button>
+      <button class="btn" id="timerReset">↺ 초기화</button>
+      <button class="btn primary" id="timerAdd" disabled>➕ 오늘 기록에 더하기</button>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-head">
+      <h2>📈 최근 공부 시간 추이</h2>
+      <div class="chart-tabs">
+        <button id="tab7" class="on">7일</button>
+        <button id="tab14">14일</button>
+      </div>
+    </div>
+    <div class="chart-legend">
+      <span><span class="dot" style="background:var(--indigo)"></span>일별 공부시간</span>
+      <span><span class="dot" style="background:var(--goal-line)"></span>일일 목표 기준선</span>
+    </div>
+    <div class="chart-scroll"><div id="chartWrap"><svg id="chart" width="100%" height="170" preserveAspectRatio="none" role="img" aria-label="최근 공부 시간 차트"></svg></div></div>
+  </section>
+</div>
+
+<!-- quick chips -->
+<div class="chips-pop" id="chipsPop">
+  <button data-d="0.5">+0.5</button>
+  <button data-d="1">+1</button>
+  <button data-d="-0.5">−0.5</button>
+  <button data-d="-1">−1</button>
+  <button class="done">완료</button>
+</div>
+
+<!-- delete confirm modal -->
+<div class="overlay" id="delOverlay">
+  <div class="modal">
+    <h3>기록 삭제</h3>
+    <p id="delMsg">이 기록을 삭제할까요?</p>
+    <div class="row">
+      <button class="btn" id="delCancel">취소</button>
+      <button class="btn primary" id="delOk" style="background:var(--danger);border-color:var(--danger)">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "studyTrackerData";
+const GOAL_KEY = "studyTrackerGoal";
+const THEME_KEY = "studyTrackerTheme";
+const FIELDS = ["morning","am","lunch","pm","evening"];
+const SLOT_LABEL = { morning:"아침", am:"오전", lunch:"점심", pm:"오후", evening:"저녁" };
+const dayNames = ["일","월","화","수","목","금","토"];
+
+let trackerData;
+try {
+  const raw = JSON.parse(localStorage.getItem(KEY));
+  if (Array.isArray(raw)) trackerData = raw;
+  else if (raw && typeof raw === "object" && raw !== null && "date" in raw) trackerData = [raw];
+  else throw new Error("bad");
+} catch(e) {
+  trackerData = [{ date:"2026-09-01", morning:0.66, am:0, lunch:0, pm:0, evening:0, memo:"" }];
+}
+if (!Array.isArray(trackerData)) trackerData = [];
+trackerData = trackerData.map(normRow);
+
+function normRow(r){
+  return {
+    date: typeof r.date === "string" ? r.date : "",
+    morning: Number(r.morning) || 0,
+    am: Number(r.am) || 0,
+    lunch: Number(r.lunch) || 0,
+    pm: Number(r.pm) || 0,
+    evening: Number(r.evening) || 0,
+    memo: (r.memo === undefined || r.memo === null) ? "" : String(r.memo)
+  };
+}
+function rowTotal(r){ return FIELDS.reduce((s,f)=> s + (Number(r[f])||0), 0); }
+
+function saveData(){
+  // 항상 순수 스키마만 저장 (배지 문구가 메모에 섞이지 않음)
+  localStorage.setItem(KEY, JSON.stringify(trackerData.map(r=>({
+    date:r.date, morning:r.morning, am:r.am, lunch:r.lunch, pm:r.pm, evening:r.evening, memo:r.memo
+  }))));
+}
+function saveGoal(){ localStorage.setItem(GOAL_KEY, String(getGoal())); }
+function getGoal(){
+  const v = parseFloat(localStorage.getItem(GOAL_KEY));
+  return (v > 0) ? v : 6.0;
+}
+
+function sortTrackerData(){
+  trackerData.sort((a,b)=>{
+    if (!a.date) return 1;
+    if (!b.date) return -1;
+    return b.date.localeCompare(a.date);
+  });
+}
+function parseLocalDate(s){
+  if (!s) return null;
+  const p = s.split("-");
+  if (p.length !== 3) return null;
+  return new Date(+p[0], +p[1]-1, +p[2]);
+}
+function fmtDate(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function todayStr(){ return fmtDate(new Date()); }
+function dowLabel(dateStr){
+  const d = parseLocalDate(dateStr);
+  return d ? dayNames[d.getDay()] : "";
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function badgeInfo(total){
+  if (total < 4)  return { text:"힘내라", cls:"low" };
+  if (total < 6)  return { text:"괜찮아", cls:"mid" };
+  return { text:"Good.", cls:"high" };
+}
+
+/* ===== Theme ===== */
+const themeBtn = document.getElementById("themeToggle");
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  themeBtn.textContent = t === "dark" ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "dark" ? "#0b1120" : "#f1f5f9");
+  drawChart();
+}
+themeBtn.addEventListener("click", ()=>{
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
+/* ===== Toast ===== */
+let toastTimer = null;
+function toast(msg, undoFn){
+  const el = document.getElementById("toast");
+  el.innerHTML = esc(msg) + (undoFn ? ' <button class="undo">실행 취소</button>' : "");
+  if (undoFn) el.querySelector(".undo").addEventListener("click", ()=>{ undoFn(); el.classList.remove("show"); });
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 5000);
+}
+
+/* ===== Render ===== */
+let viewIndex = []; // 필터 적용 후 화면에 보이는 trackerData 인덱스
+
+function renderAll(){
+  sortTrackerData();
+  renderSummary();
+  renderMonthFilter();
+  renderTable();
+  renderCards();
+  drawChart();
+}
+
+function filteredRows(){
+  const m = document.getElementById("monthFilter").value;
+  viewIndex = [];
+  const rows = [];
+  trackerData.forEach((r,i)=>{
+    if (m === "all" || (r.date || "").startsWith(m)) { viewIndex.push(i); rows.push(r); }
+  });
+  return rows;
+}
+
+function renderSummary(){
+  const days = trackerData.filter(r=>r.date);
+  const total = trackerData.reduce((s,r)=> s+rowTotal(r), 0);
+  const avg = days.length ? total/days.length : 0;
+
+  const today = todayStr();
+  const todayTotal = rowTotal(trackerData.find(r=>r.date===today) || {morning:0,am:0,lunch:0,pm:0,evening:0});
+
+  // 이번 주 (월요일 시작)
+  const now = new Date();
+  const dow = (now.getDay()+6)%7; // 월=0
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate()-dow);
+  let week = 0;
+  for (let i=0;i<7;i++){
+    const ds = fmtDate(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate()+i));
+    const r = trackerData.find(x=>x.date===ds);
+    if (r) week += rowTotal(r);
+  }
+
+  const goal = getGoal();
+  document.getElementById("stTotal").textContent = total.toFixed(2);
+  document.getElementById("stDays").textContent = days.length;
+  document.getElementById("stAvg").textContent = avg.toFixed(2);
+  document.getElementById("stWeek").textContent = week.toFixed(2);
+  document.getElementById("stToday").textContent = todayTotal.toFixed(2);
+  document.getElementById("stGoalTxt").textContent = goal.toFixed(1);
+  document.getElementById("stGoalNow").textContent = goal.toFixed(1);
+  document.getElementById("todayBar").style.width = Math.min(100, todayTotal/goal*100) + "%";
+  document.getElementById("weekBar").style.width = Math.min(100, (week/(goal*7))*100) + "%";
+}
+
+function renderMonthFilter(){
+  const sel = document.getElementById("monthFilter");
+  const prev = sel.value;
+  const months = [...new Set(trackerData.filter(r=>r.date).map(r=>r.date.slice(0,7)))].sort().reverse();
+  let html = `<option value="all">전체 기간</option>` + months.map(m=>`<option value="${m}">${m.replace("-",".")}</option>`).join("");
+  sel.innerHTML = html;
+  if (months.includes(prev)) sel.value = prev;
+  else if (!prev || prev === "all" || months.includes(prev)) sel.value = prev || "all";
+  if (!months.includes(sel.value) && sel.value !== "all") sel.value = "all";
+}
+
+function renderTable(){
+  const rows = filteredRows();
+  const tbody = document.getElementById("trackerBody");
+  let html = "";
+  rows.forEach((r,vi)=>{
+    const realIdx = viewIndex[vi];
+    const dw = dowLabel(r.date);
+    const dayClass = dw==="토" ? "sat" : dw==="일" ? "sun" : "";
+    const t = rowTotal(r);
+    const b = badgeInfo(t);
+    html += `<tr data-idx="${realIdx}">
+      <td><input type="date" value="${esc(r.date)}" data-f="date"></td>
+      <td class="day-cell ${dayClass}">${dw}</td>
+      ${FIELDS.map(f=>`<td><input type="number" step="0.01" min="0" inputmode="decimal" value="${r[f]}" data-f="${f}"></td>`).join("")}
+      <td><div class="total-cell">${t.toFixed(2)}</div></td>
+      <td><span class="badge ${b.cls}">${b.text}</span></td>
+      <td class="memo-cell"><input type="text" value="${esc(r.memo)}" placeholder="메모 입력" data-f="memo"></td>
+      <td><button class="btn-del" data-del="${realIdx}" title="삭제" aria-label="삭제">✕</button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html || `<tr><td colspan="11" style="color:var(--muted);padding:28px">기록이 없습니다. 상단의 「＋ 오늘 추가」 버튼으로 시작해 보세요.</td></tr>`;
+}
+
+function renderCards(){
+  const rows = filteredRows();
+  const wrap = document.getElementById("cardsView");
+  let html = "";
+  rows.forEach((r,vi)=>{
+    const realIdx = viewIndex[vi];
+    const dw = dowLabel(r.date);
+    const dayClass = dw==="토" ? "sat" : dw==="일" ? "sun" : "";
+    const t = rowTotal(r);
+    const b = badgeInfo(t);
+    html += `<div class="day-card" data-idx="${realIdx}">
+      <div class="dc-head">
+        <div class="dc-date">
+          <input type="date" value="${esc(r.date)}" data-f="date">
+          <span class="dc-dow ${dayClass}">${dw}</span>
+        </div>
+        <div class="dc-total"><div style="font-size:.68rem;color:var(--muted);font-weight:700">합계</div><div class="num">${t.toFixed(2)}</div></div>
+      </div>
+      <div class="dc-grid">
+        ${FIELDS.map(f=>`<div class="dc-slot"><label>${SLOT_LABEL[f]}</label><input type="number" step="0.01" min="0" inputmode="decimal" value="${r[f]}" data-f="${f}"></div>`).join("")}
+      </div>
+      <div class="dc-foot">
+        <input type="text" class="dc-memo" value="${esc(r.memo)}" placeholder="메모 입력" data-f="memo">
+        <span class="badge ${b.cls}">${b.text}</span>
+        <button class="btn-del" data-del="${realIdx}" title="삭제" aria-label="삭제">🗑</button>
+      </div>
+    </div>`;
+  });
+  wrap.innerHTML = html || `<div class="day-card" style="text-align:center;color:var(--muted)">기록이 없습니다. 상단의 「＋ 오늘 추가」 버튼으로 시작해 보세요.</div>`;
+}
+
+/* ===== Editing (event delegation, live + commit) ===== */
+function updateRowDisplay(idx){
+  const r = trackerData[idx];
+  const t = rowTotal(r);
+  const b = badgeInfo(t);
+  document.querySelectorAll(`[data-idx="${idx}"]`).forEach(el=>{
+    const num = el.querySelector(".total-cell") || el.querySelector(".dc-total .num");
+    if (num) num.textContent = t.toFixed(2);
+    const badge = el.querySelector(".badge");
+    if (badge){ badge.textContent = b.text; badge.className = "badge " + b.cls; }
+  });
+}
+function bindEdit(container){
+  container.addEventListener("focusin", e=>{
+    if (e.target.matches('input[type="number"], input[type="text"]')) setTimeout(()=>{ try{ e.target.select(); }catch(_){} }, 0);
+  });
+  const apply = (e, live)=>{
+    const input = e.target;
+    const f = input.dataset.f;
+    if (!f) return;
+    const card = input.closest("[data-idx]");
+    if (!card) return;
+    const idx = Number(card.dataset.idx);
+    if (f === "date"){
+      if (live) return; // 날짜는 change(커밋) 시점에만 반영
+      trackerData[idx].date = input.value;
+      saveData(); renderAll();
+    } else if (f === "memo"){
+      trackerData[idx].memo = input.value;   // 순수 메모만 저장
+      saveData();
+      if (live){ renderSummary(); drawChart(); }
+    } else {
+      trackerData[idx][f] = Math.max(0, parseFloat(input.value) || 0);
+      saveData();
+      // 숫자/메모는 부분 갱신만: 전체 재렌더링은 입력 중 포커스를 깨뜨림
+      updateRowDisplay(idx); renderSummary(); drawChart();
+    }
+  };
+  // 입력 중: 저장 + 부분 갱신(포커스 유지)
+  container.addEventListener("input", e=> apply(e, true));
+  // 포커스가 떠날 때: 전체 재정렬/갱신
+  container.addEventListener("change", e=> apply(e, false));
+}
+bindEdit(document.getElementById("trackerBody"));
+bindEdit(document.getElementById("cardsView"));
+
+/* ===== Quick chips (+0.5/+1) ===== */
+const chipsPop = document.getElementById("chipsPop");
+let chipTarget = null;
+document.addEventListener("focusin", e=>{
+  if (e.target.matches('.dc-grid input[type="number"]')){
+    chipTarget = e.target;
+    const rect = e.target.getBoundingClientRect();
+    chipsPop.classList.add("open");
+    const pw = chipsPop.offsetWidth, ph = chipsPop.offsetHeight;
+    let x = rect.left + rect.width/2 - pw/2;
+    let y = rect.bottom + 6;
+    x = Math.max(8, Math.min(x, window.innerWidth - pw - 8));
+    if (y + ph > window.innerHeight - 8) y = rect.top - ph - 6;
+    chipsPop.style.left = x + "px";
+    chipsPop.style.top = Math.max(8, y) + "px";
+  }
+});
+document.addEventListener("focusout", ()=>{
+  setTimeout(()=>{
+    if (!chipsPop.matches(":hover") && !chipsPop.contains(document.activeElement)){
+      chipsPop.classList.remove("open");
+    }
+  }, 120);
+});
+chipsPop.addEventListener("mousedown", e=> e.preventDefault()); // 입력 포커스 유지
+chipsPop.addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.classList.contains("done")){ chipsPop.classList.remove("open"); return; }
+  if (chipTarget){
+    const d = parseFloat(b.dataset.d);
+    const cur = parseFloat(chipTarget.value) || 0;
+    const card = chipTarget.closest("[data-idx]");
+    const idx = Number(card.dataset.idx);
+    const f = chipTarget.dataset.f;
+    trackerData[idx][f] = Math.max(0, Math.round((cur + d)*100)/100);
+    saveData(); renderAll();
+    // 같은 칸 다시 포커스 (연속 조작)
+    const again = document.querySelector(`.day-card[data-idx="${idx}"] input[data-f="${f}"]`);
+    if (again && window.matchMedia("(max-width:760px)").matches){ again.focus(); chipTarget = again; }
+  }
+});
+
+/* ===== Add rows ===== */
+function addRow(dateStr){
+  if (trackerData.some(r=>r.date===dateStr)){
+    toast("그 날짜 기록이 이미 있어요. 표에서 찾아 입력하세요.");
+    const i = trackerData.findIndex(r=>r.date===dateStr);
+    const el = document.querySelector(`[data-idx="${i}"]`);
+    if (el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("flash"); }
+    return false;
+  }
+  trackerData.push({ date:dateStr, morning:0, am:0, lunch:0, pm:0, evening:0, memo:"" });
+  saveData(); renderAll();
+  const i = trackerData.findIndex(r=>r.date===dateStr);
+  const el = document.querySelector(`[data-idx="${i}"]`);
+  if (el){
+    el.scrollIntoView({behavior:"smooth", block:"center"});
+    const first = el.querySelector('input[data-f="morning"]');
+    if (first) first.focus();
+  }
+  return true;
+}
+document.getElementById("btnAddToday").addEventListener("click", ()=> addRow(todayStr()));
+document.getElementById("btnAddDate").addEventListener("click", ()=>{
+  const v = window.prompt("추가할 날짜를 입력하세요 (예: 2026-12-05)", todayStr());
+  if (!v) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)){ toast("날짜 형식은 YYYY-MM-DD 로 입력하세요."); return; }
+  addRow(v);
+});
+
+/* ===== Delete with modal + undo ===== */
+const delOverlay = document.getElementById("delOverlay");
+let pendingDelete = null;
+document.addEventListener("click", e=>{
+  const btn = e.target.closest("[data-del]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.del);
+  const r = trackerData[idx];
+  document.getElementById("delMsg").textContent =
+    `${r.date ? r.date + (dowLabel(r.date) ? ` (${dowLabel(r.date)})` : "") : "(날짜 없음)"} 기록을 삭제할까요? 합계 ${rowTotal(r).toFixed(2)}시간`;
+  pendingDelete = idx;
+  delOverlay.classList.add("open");
+});
+document.getElementById("delCancel").addEventListener("click", ()=>{ pendingDelete = null; delOverlay.classList.remove("open"); });
+document.getElementById("delOk").addEventListener("click", ()=>{
+  if (pendingDelete === null) return;
+  const removed = trackerData.splice(pendingDelete, 1)[0];
+  pendingDelete = null;
+  delOverlay.classList.remove("open");
+  saveData(); renderAll();
+  toast(`기록을 삭제했습니다.`, ()=>{
+    trackerData.push(removed); saveData(); renderAll(); toast("복원했습니다.");
+  });
+});
+delOverlay.addEventListener("click", e=>{ if (e.target === delOverlay){ pendingDelete = null; delOverlay.classList.remove("open"); } });
+
+/* ===== Month filter change ===== */
+document.getElementById("monthFilter").addEventListener("change", ()=>{ renderTable(); renderCards(); drawChart(); });
+
+/* ===== Goal input ===== */
+const goalInput = document.getElementById("goalInput");
+goalInput.value = getGoal();
+goalInput.addEventListener("change", ()=>{
+  const v = parseFloat(goalInput.value);
+  if (v > 0){ localStorage.setItem(GOAL_KEY, String(v)); renderSummary(); drawChart(); }
+  else goalInput.value = getGoal();
+});
+
+/* ===== Export / Import ===== */
+function download(content, filename, type){
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 1000);
+}
+document.getElementById("btnExportJson").addEventListener("click", ()=>{
+  download(JSON.stringify(trackerData, null, 2), `study-tracker-backup-${todayStr()}.json`, "application/json");
+  toast("JSON 백업 파일을 내려받았습니다.");
+});
+document.getElementById("btnExportCsv").addEventListener("click", ()=>{
+  const head = ["date","day","morning","am","lunch","pm","evening","total","memo"];
+  const lines = [head.join(",")];
+  trackerData.forEach(r=>{
+    const cells = [
+      r.date, dowLabel(r.date), r.morning, r.am, r.lunch, r.pm, r.evening,
+      rowTotal(r).toFixed(2), r.memo || ""
+    ];
+    const line = cells.map(c=>{
+      const s = String(c);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
+    }).join(",");
+    lines.push(line);
+  });
+  // 엑셀 한글 호환(BOM)
+  download("\uFEFF" + lines.join("\r\n"), `study-tracker-${todayStr()}.csv`, "text/csv;charset=utf-8");
+  toast("CSV 파일을 내려받았습니다.");
+});
+document.getElementById("btnImportJson").addEventListener("click", ()=> document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try {
+      const parsed = JSON.parse(reader.result);
+      let rows;
+      if (Array.isArray(parsed)) rows = parsed;
+      else if (parsed && Array.isArray(parsed.rows)) rows = parsed.rows;
+      else throw new Error("형식");
+      if (!rows.length) throw new Error("빈 파일");
+      const backup = JSON.stringify(trackerData);
+      trackerData = rows.map(normRow);
+      saveData(); renderAll();
+      toast(`기록 ${rows.length}건을 가져왔습니다.`, ()=>{
+        const prev = JSON.parse(backup);
+        trackerData = prev.map(normRow); saveData(); renderAll();
+      });
+    } catch(err){
+      toast("JSON 파일을 읽을 수 없습니다. 백업 파일인지 확인해 주세요.");
+    }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+/* ===== Chart (SVG) ===== */
+let chartDays = 7;
+document.getElementById("tab7").addEventListener("click", ()=> setChartDays(7));
+document.getElementById("tab14").addEventListener("click", ()=> setChartDays(14));
+function setChartDays(n){
+  chartDays = n;
+  document.getElementById("tab7").classList.toggle("on", n===7);
+  document.getElementById("tab14").classList.toggle("on", n===14);
+  drawChart();
+}
+function drawChart(){
+  const svg = document.getElementById("chart");
+  if (!svg) return;
+  const W = 720, H = 170, padL = 34, padR = 10, padT = 14, padB = 22;
+  const now = new Date();
+  const labels = [], values = [];
+  for (let i = chartDays-1; i >= 0; i--){
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()-i);
+    const ds = fmtDate(d);
+    const r = trackerData.find(x=>x.date===ds);
+    labels.push({ m:`${d.getMonth()+1}/${d.getDate()}`, dow:dayNames[d.getDay()], full:ds });
+    values.push(r ? rowTotal(r) : 0);
+  }
+  const goal = getGoal();
+  const maxV = Math.max(goal, ...values, 1) * 1.15;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const x = i => padL + (chartDays === 1 ? iw/2 : (i/(chartDays-1))*iw);
+  const y = v => padT + ih - (v/maxV)*ih;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const gridCol = isDark ? "#2a3550" : "#e2e8f0";
+  const txtCol = isDark ? "#8493ab" : "#94a3b8";
+  const barCol = isDark ? "#818cf8" : "#6366f1";
+  const bw = Math.min(30, iw/chartDays*0.55);
+
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="none"/>`;
+  // horizontal gridlines
+  for (let k=0;k<=3;k++){
+    const v = maxV*k/3, yy = y(v);
+    s += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="${gridCol}" stroke-width="1"/>`;
+    s += `<text x="${padL-6}" y="${yy+4}" font-size="10" fill="${txtCol}" text-anchor="end">${v.toFixed(1)}</text>`;
+  }
+  // goal line
+  s += `<line x1="${padL}" y1="${y(goal)}" x2="${W-padR}" y2="${y(goal)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,4"/>`;
+  // bars + labels
+  values.forEach((v,i)=>{
+    const bx = x(i)-bw/2, by = y(v), bh = Math.max(v>0 ? 2 : 0, padT+ih-by);
+    s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="${barCol}" opacity="${v>0?1:0.25}"><title>${labels[i].full} · ${v.toFixed(2)}시간</title></rect>`;
+    if (v > 0) s += `<text x="${x(i)}" y="${by-4}" font-size="9.5" fill="${txtCol}" text-anchor="middle" font-weight="700">${v.toFixed(1)}</text>`;
+    s += `<text x="${x(i)}" y="${H-8}" font-size="9.5" fill="${txtCol}" text-anchor="middle">${labels[i].m}</text>`;
+    if (labels[i].dow === "토" || labels[i].dow === "일")
+      s += `<text x="${x(i)}" y="${H-8}" font-size="9.5" fill="${labels[i].dow==='토'?'#2563eb':'#dc2626'}" text-anchor="middle" dy="0" opacity="0">${labels[i].dow}</text>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+/* ===== Timer ===== */
+let timerState = { running:false, elapsed:0, startAt:null, slot:"morning", tick:null };
+const timerDisplay = document.getElementById("timerDisplay");
+const btnStart = document.getElementById("timerStart");
+const btnStop = document.getElementById("timerStop");
+const btnReset = document.getElementById("timerReset");
+const btnAdd = document.getElementById("timerAdd");
+
+function fmtHMS(sec){
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = Math.floor(sec%60);
+  return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":");
+}
+function renderTimer(){
+  timerDisplay.textContent = fmtHMS(timerState.elapsed);
+  timerDisplay.classList.toggle("running", timerState.running);
+  btnStart.disabled = timerState.running;
+  btnStop.disabled = !timerState.running;
+  btnAdd.disabled = timerState.elapsed < 60 || timerState.running;
+  btnAdd.title = timerState.elapsed < 60 ? "1분 이상 측정하면 기록할 수 있어요" : "";
+}
+btnStart.addEventListener("click", ()=>{
+  if (timerState.running) return;
+  timerState.running = true;
+  timerState.startAt = Date.now();
+  timerState.tick = setInterval(()=>{
+    timerState.elapsed += (Date.now() - timerState.startAt)/1000;
+    timerState.startAt = Date.now();
+    renderTimer();
+  }, 1000);
+  renderTimer();
+});
+btnStop.addEventListener("click", ()=>{
+  if (!timerState.running) return;
+  timerState.running = false;
+  clearInterval(timerState.tick);
+  renderTimer();
+});
+btnReset.addEventListener("click", ()=>{
+  timerState.running = false;
+  clearInterval(timerState.tick);
+  timerState.elapsed = 0;
+  renderTimer();
+});
+btnAdd.addEventListener("click", ()=>{
+  const hours = Math.round(timerState.elapsed/3600*100)/100;
+  if (hours <= 0){
+    toast("측정 시간이 짧아 기록에 더해지지 않았어요 (1분 이상부터 기록).");
+    return;
+  }
+  const slot = timerState.slot;
+  let r = trackerData.find(x=>x.date===todayStr());
+  if (!r){
+    trackerData.push({ date:todayStr(), morning:0, am:0, lunch:0, pm:0, evening:0, memo:"" });
+    r = trackerData[trackerData.length-1];
+  }
+  r[slot] = Math.round((r[slot] + hours)*100)/100;
+  saveData(); renderAll();
+  toast(`${SLOT_LABEL[slot]} 시간에 ${hours.toFixed(2)}시간을 더했습니다.`);
+  timerState.running = false;
+  clearInterval(timerState.tick);
+  timerState.elapsed = 0;
+  renderTimer();
+});
+document.getElementById("timerSlotSeg").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if (!b) return;
+  timerState.slot = b.dataset.slot;
+  [...e.currentTarget.children].forEach(c=>c.classList.toggle("on", c===b));
+});
+
+/* ===== Init ===== */
+const savedTheme = localStorage.getItem(THEME_KEY);
+if (savedTheme) applyTheme(savedTheme);
+else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) applyTheme("dark");
+renderAll();
+renderTimer();
+
+/* ===== PWA: 서비스 워커 등록 ===== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
